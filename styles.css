@@ -184,6 +184,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .debt-row small, .debt-row strong { display: block; }
 .debt-row small { color: var(--muted); font-size: 10px; }
 .debt-row .debt-value { color: var(--red); font-weight: 800; }
+.settlement-list { display: grid; gap: 14px; }
+.settlement-card { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-sm); }
+.settlement-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.settlement-head strong, .settlement-head small { display: block; }
+.settlement-head small { margin-top: 4px; color: var(--muted); font-size: 10px; }
+.settlement-details { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+.settlement-details b { display: block; margin-top: 3px; color: var(--ink); font-size: 11px; }
+.settlement-card p { margin: 13px 0 0; color: var(--muted); font-size: 11px; }
 .tab-strip { display: flex; gap: 7px; padding: 15px 20px 0; overflow-x: auto; }
 .tab-strip button { flex: 0 0 auto; min-height: 34px; padding: 0 11px; border-radius: 8px; color: var(--muted); background: var(--surface-2); font-size: 10px; font-weight: 700; }
 .tab-strip button.active { color: var(--teal); background: var(--teal-soft); }
@@ -237,6 +245,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .invoice-table { width: 100%; margin-top: 25px; border-collapse: collapse; font-size: 10px; }
 .invoice-table th { padding: 8px; color: #667b80; background: #f3f8f7; text-align: right; }
 .invoice-table td { padding: 10px 8px; border-bottom: 1px solid #e3ecea; }
+.invoice-item-note { display: block; margin-top: 3px; color: #718187; font-size: 9px; }
 .invoice-totals { width: 260px; margin: 25px 0 0 auto; }
 .invoice-totals div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; color: #6b7c80; font-size: 10px; }
 .invoice-totals div:last-child { border-top: 2px solid var(--teal); color: var(--teal); font-size: 14px; font-weight: 800; }
@@ -268,6 +277,7 @@ body.dark .search-box, body.dark .rate-input input { color: var(--ink); }
 }
 @media (max-width: 767px) {
   body { padding-bottom: 72px; }
+  .settlement-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body.sidebar-compact .main-content { margin-right: 0; }
   .topbar { height: 64px; padding: 0 13px; }
   .topbar-brand { min-width: 0; }

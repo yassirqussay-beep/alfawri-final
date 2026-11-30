@@ -42,7 +42,8 @@
         <button class="nav-item" data-view="pos"><span class="nav-icon">▣</span><span>الكاشير</span><em id="navCartCount">0</em></button>
         <button class="nav-item" data-view="sales"><span class="nav-icon">↗</span><span>مبيعات اليوم</span><em id="navSalesCount">0</em></button>
         <button class="nav-item" data-view="shortages"><span class="nav-icon">△</span><span>النقوصات</span><em id="navShortagesCount">0</em></button>
-        <button class="nav-item" data-view="debts"><span class="nav-icon">≋</span><span>الديون والتسديد</span><em id="navDebtsCount">0</em></button>
+        <button class="nav-item" data-view="debts"><span class="nav-icon">≋</span><span>الديون</span><em id="navDebtsCount">0</em></button>
+        <button class="nav-item" data-view="settlements"><span class="nav-icon">✓</span><span>التسديدات</span><em id="navSettlementsCount">0</em></button>
         <button class="nav-item" data-view="backup"><span class="nav-icon">⇩</span><span>إكسل ونسخ احتياطي</span></button>
       </nav>
       <div class="sidebar-footer">
@@ -63,6 +64,7 @@
       <div id="view-sales" class="view"></div>
       <div id="view-shortages" class="view"></div>
       <div id="view-debts" class="view"></div>
+      <div id="view-settlements" class="view"></div>
       <div id="view-backup" class="view"></div>
       <div id="view-settings" class="view"></div>
     </main>
@@ -83,7 +85,7 @@
   </div>
 
   <div id="invoiceModal" class="modal-layer" hidden>
-    <div class="invoice-modal-wrap"><div id="invoicePreview"></div><div class="invoice-actions"><button class="btn secondary" data-action="close-invoice">تجاهل / إغلاق</button><button class="btn primary" data-action="print-invoice">طباعة الفاتورة (A4)</button></div></div>
+    <div class="invoice-modal-wrap"><div id="invoicePreview"></div><div class="invoice-actions"><button class="btn secondary" data-action="close-invoice">تخطي الطباعة / إغلاق</button><button class="btn primary" data-action="print-invoice">طباعة الفاتورة (A4)</button></div></div>
   </div>
 
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
