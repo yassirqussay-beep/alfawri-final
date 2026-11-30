@@ -255,7 +255,7 @@
   }
 
   function renderStock() {
-    const tabs = `<div class="stock-hub-tabs"><button class="section-tab ${activeStockTab === 'inventory' ? 'active' : ''}" data-action="stock-tab" data-stock-tab="inventory">◈ الجرودات وأقسامها</button><button class="section-tab ${activeStockTab === 'shortages' ? 'active' : ''}" data-action="stock-tab" data-stock-tab="shortages">△ النواقص وأقسامها <span>(${totalShortages()})</span></button></div>`;
+    const tabs = `<div class="stock-hub-tabs"><button class="section-tab ${activeStockTab === 'inventory' ? 'active' : ''}" data-action="stock-tab" data-stock-tab="inventory">◈ المخزون وأقسامه</button><button class="section-tab ${activeStockTab === 'shortages' ? 'active' : ''}" data-action="stock-tab" data-stock-tab="shortages">△ النقوصات وأقسامه <span>(${totalShortages()})</span></button></div>`;
     return `${tabs}${activeStockTab === 'inventory' ? renderInventory() : renderShortages()}`;
   }
 
