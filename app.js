@@ -800,5 +800,5 @@
   updateTopbar();
   renderCurrentView();
   if (!state.settings.onboardingDone) showOnboarding();
-  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js?v=5', { updateViaCache: 'none' }).catch(() => {}));
 })();
