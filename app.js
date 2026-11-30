@@ -255,7 +255,7 @@
   }
 
   function renderStock() {
-    const tabs = `<div class="stock-hub-tabs"><button class="section-tab ${activeStockTab === 'inventory' ? 'active' : ''}" data-action="stock-tab" data-stock-tab="inventory">◈ المخزون وأقسامه</button><button class="section-tab ${activeStockTab === 'shortages' ? 'active' : ''}" data-action="stock-tab" data-stock-tab="shortages">△ النقوصات وأقسامها <span>(${totalShortages()})</span></button></div>`;
+    const tabs = `<div class="stock-hub-tabs"><button class="section-tab ${activeStockTab === 'inventory' ? 'active' : ''}" data-action="stock-tab" data-stock-tab="inventory">◈ الجرودات وأقسامها</button><button class="section-tab ${activeStockTab === 'shortages' ? 'active' : ''}" data-action="stock-tab" data-stock-tab="shortages">△ النواقص وأقسامها <span>(${totalShortages()})</span></button></div>`;
     return `${tabs}${activeStockTab === 'inventory' ? renderInventory() : renderShortages()}`;
   }
 
@@ -321,7 +321,7 @@
   }
 
   function renderAccounts() {
-    const tabs = `<div class="stock-hub-tabs"><button class="section-tab ${activeAccountsTab === 'debts' ? 'active' : ''}" data-action="accounts-tab" data-accounts-tab="debts">≋ الديون</button><button class="section-tab ${activeAccountsTab === 'settlements' ? 'active' : ''}" data-action="accounts-tab" data-accounts-tab="settlements">✓ التسديدات <span>(${state.settlements.length})</span></button></div>`;
+    const tabs = `<div class="stock-hub-tabs"><button class="section-tab ${activeAccountsTab === 'debts' ? 'active' : ''}" data-action="accounts-tab" data-accounts-tab="debts">≋ المستحقات</button><button class="section-tab ${activeAccountsTab === 'settlements' ? 'active' : ''}" data-action="accounts-tab" data-accounts-tab="settlements">✓ التسديدات <span>(${state.settlements.length})</span></button></div>`;
     return `${tabs}${activeAccountsTab === 'debts' ? renderDebts() : renderSettlements()}`;
   }
 
