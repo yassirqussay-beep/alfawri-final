@@ -22,6 +22,7 @@
   let currentView = 'dashboard';
   let currentSection = 'accessories';
   let activeStockTab = 'inventory';
+  let activeAccountsTab = 'debts';
   let activeShortageTab = 'accessories';
   let activeDebtTab = 'all';
   let posQuery = '';
@@ -179,13 +180,16 @@
     document.getElementById('navCartCount').textContent = state.cart.reduce((sum, item) => sum + item.qty, 0).toLocaleString('ar-IQ');
     document.getElementById('navSalesCount').textContent = state.todaySales.length.toLocaleString('ar-IQ');
     document.getElementById('navDebtsCount').textContent = state.debts.length.toLocaleString('ar-IQ');
-    document.getElementById('navSettlementsCount').textContent = state.settlements.length.toLocaleString('ar-IQ');
   }
 
   function setView(view, section = currentSection) {
     if (view === 'inventory' || view === 'shortages') {
       activeStockTab = view;
       view = 'stock';
+    }
+    if (view === 'debts' || view === 'settlements') {
+      activeAccountsTab = view;
+      view = 'accounts';
     }
     currentView = view;
     currentSection = section || currentSection;
@@ -197,7 +201,7 @@
 
   function renderCurrentView() {
     updateTopbar();
-    const renderers = { dashboard: renderDashboard, stock: renderStock, inventory: renderInventory, pos: renderPOS, sales: renderSales, shortages: renderShortages, debts: renderDebts, settlements: renderSettlements, backup: renderBackup, settings: renderSettings };
+    const renderers = { dashboard: renderDashboard, stock: renderStock, accounts: renderAccounts, inventory: renderInventory, pos: renderPOS, sales: renderSales, shortages: renderShortages, debts: renderDebts, settlements: renderSettlements, backup: renderBackup, settings: renderSettings };
     const renderer = renderers[currentView] || renderDashboard;
     document.getElementById(`view-${currentView}`).innerHTML = renderer();
     if (currentView === 'stock' && activeStockTab === 'inventory') hydrateBarcodes();
@@ -314,6 +318,11 @@
     const profit = state.settlements.reduce((sum, debt) => sum + parseNumber(debt.profitIQD), 0);
     const rows = state.settlements.length ? state.settlements.map(debt => `<div class="settlement-card"><div class="settlement-head"><div><strong>${escapeHTML(debt.person)}</strong><small>${dateTime(debt.paidAt)} · ${debt.invoiceNo ? `فاتورة ${escapeHTML(debt.invoiceNo)}` : 'دين يدوي'}</small></div><span class="status-badge success">تم التسديد</span></div><div class="settlement-details"><span>الأيتم: <b>${escapeHTML(debt.itemName || debt.items?.map(item => item.itemName).join('، ') || '—')}</b></span><span>الكلي: <b>${moneyText(debt.amountIQD)}</b></span><span>التكلفة: <b>${moneyText(debt.costIQD)}</b></span><span>صافي الربح: <b>${moneyText(debt.profitIQD)}</b></span></div><p>${escapeHTML(debt.note || 'بدون ملاحظة')}</p></div>`).join('') : `<div class="empty-state"><div class="empty-icon">✓</div><strong>لا توجد تسديدات بعد</strong><p>عند الضغط على تسديد من قسم الديون سيظهر السجل هنا بتاريخ اليوم.</p></div>`;
     return `${pageTitle('الحسابات', 'التسديدات', 'سجل مستقل لكل دين تم تسديده مع التاريخ والتفاصيل الكاملة.', '')}<div class="stats-grid">${statCard('إجمالي التسديدات', moneyHTML(total), '✓', `${state.settlements.length} عمليات مكتملة`)}${statCard('صافي أرباح المسدد', moneyHTML(profit), '✦', 'من فواتير البيع الآجل')}${statCard('آخر تسديد', state.settlements[0] ? dateOnly(state.settlements[0].paidAt) : '—', '◷', 'تاريخ اليوم')}${statCard('الديون المفتوحة', state.debts.length.toLocaleString('ar-IQ'), '≋', 'انتقل إلى قسم الديون')}</div><div class="settlement-list">${rows}</div>`;
+  }
+
+  function renderAccounts() {
+    const tabs = `<div class="stock-hub-tabs"><button class="section-tab ${activeAccountsTab === 'debts' ? 'active' : ''}" data-action="accounts-tab" data-accounts-tab="debts">≋ الديون</button><button class="section-tab ${activeAccountsTab === 'settlements' ? 'active' : ''}" data-action="accounts-tab" data-accounts-tab="settlements">✓ التسديدات <span>(${state.settlements.length})</span></button></div>`;
+    return `${tabs}${activeAccountsTab === 'debts' ? renderDebts() : renderSettlements()}`;
   }
 
   function renderBackup() {
@@ -727,6 +736,7 @@
     else if (action === 'end-day') openEndDayModal();
     else if (action === 'confirm-close-day') closeDay();
     else if (action === 'stock-tab') { activeStockTab = actionButton.dataset.stockTab || 'inventory'; renderCurrentView(); }
+    else if (action === 'accounts-tab') { activeAccountsTab = actionButton.dataset.accountsTab || 'debts'; renderCurrentView(); }
     else if (action === 'shortage-tab') { activeShortageTab = actionButton.dataset.section; renderCurrentView(); }
     else if (action === 'mark-shortage') { state.shortages[actionButton.dataset.section] = state.shortages[actionButton.dataset.section].filter(item => item.id !== actionButton.dataset.id); saveState(); renderCurrentView(); showToast('تم تسجيل التعويض', 'أزيلت المادة من قائمة النقوصات.'); }
     else if (action === 'clear-shortages') { state.shortages[actionButton.dataset.section] = []; saveState(); renderCurrentView(); showToast('تم تفريغ نقوصات القسم'); }
