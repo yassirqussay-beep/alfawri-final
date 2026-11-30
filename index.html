@@ -38,10 +38,9 @@
       <div class="sidebar-heading"><span class="eyebrow">مساحات العمل</span><button class="sidebar-collapse" data-action="toggle-sidebar">‹</button></div>
       <nav class="main-nav">
         <button class="nav-item active" data-view="dashboard"><span class="nav-icon">⌂</span><span>نظرة عامة</span></button>
-        <button class="nav-item" data-view="inventory" data-section="accessories"><span class="nav-icon">◈</span><span>المخزون</span><em id="navInventoryCount">0</em></button>
+        <button class="nav-item" data-view="stock"><span class="nav-icon">◈</span><span>المخزون والنقوصات</span><em id="navInventoryCount">0</em></button>
         <button class="nav-item" data-view="pos"><span class="nav-icon">▣</span><span>الكاشير</span><em id="navCartCount">0</em></button>
         <button class="nav-item" data-view="sales"><span class="nav-icon">↗</span><span>مبيعات اليوم</span><em id="navSalesCount">0</em></button>
-        <button class="nav-item" data-view="shortages"><span class="nav-icon">△</span><span>النقوصات</span><em id="navShortagesCount">0</em></button>
         <button class="nav-item" data-view="debts"><span class="nav-icon">≋</span><span>الديون</span><em id="navDebtsCount">0</em></button>
         <button class="nav-item" data-view="settlements"><span class="nav-icon">✓</span><span>التسديدات</span><em id="navSettlementsCount">0</em></button>
         <button class="nav-item" data-view="backup"><span class="nav-icon">⇩</span><span>إكسل ونسخ احتياطي</span></button>
@@ -59,6 +58,7 @@
       </section>
 
       <div id="view-dashboard" class="view active-view"></div>
+      <div id="view-stock" class="view"></div>
       <div id="view-inventory" class="view"></div>
       <div id="view-pos" class="view"></div>
       <div id="view-sales" class="view"></div>

@@ -21,6 +21,7 @@
   let state = loadState();
   let currentView = 'dashboard';
   let currentSection = 'accessories';
+  let activeStockTab = 'inventory';
   let activeShortageTab = 'accessories';
   let activeDebtTab = 'all';
   let posQuery = '';
@@ -177,12 +178,15 @@
     document.getElementById('navInventoryCount').textContent = state.items.reduce((sum, item) => sum + parseNumber(item.qty), 0).toLocaleString('ar-IQ');
     document.getElementById('navCartCount').textContent = state.cart.reduce((sum, item) => sum + item.qty, 0).toLocaleString('ar-IQ');
     document.getElementById('navSalesCount').textContent = state.todaySales.length.toLocaleString('ar-IQ');
-    document.getElementById('navShortagesCount').textContent = totalShortages().toLocaleString('ar-IQ');
     document.getElementById('navDebtsCount').textContent = state.debts.length.toLocaleString('ar-IQ');
     document.getElementById('navSettlementsCount').textContent = state.settlements.length.toLocaleString('ar-IQ');
   }
 
   function setView(view, section = currentSection) {
+    if (view === 'inventory' || view === 'shortages') {
+      activeStockTab = view;
+      view = 'stock';
+    }
     currentView = view;
     currentSection = section || currentSection;
     document.querySelectorAll('.view').forEach(node => node.classList.toggle('active-view', node.id === `view-${view}`));
@@ -193,9 +197,10 @@
 
   function renderCurrentView() {
     updateTopbar();
-    const renderers = { dashboard: renderDashboard, inventory: renderInventory, pos: renderPOS, sales: renderSales, shortages: renderShortages, debts: renderDebts, settlements: renderSettlements, backup: renderBackup, settings: renderSettings };
+    const renderers = { dashboard: renderDashboard, stock: renderStock, inventory: renderInventory, pos: renderPOS, sales: renderSales, shortages: renderShortages, debts: renderDebts, settlements: renderSettlements, backup: renderBackup, settings: renderSettings };
     const renderer = renderers[currentView] || renderDashboard;
     document.getElementById(`view-${currentView}`).innerHTML = renderer();
+    if (currentView === 'stock' && activeStockTab === 'inventory') hydrateBarcodes();
     if (currentView === 'inventory') hydrateBarcodes();
     if (currentView === 'pos') hydrateBarcodes();
     if (currentView === 'shortages') hydrateBarcodes();
@@ -243,6 +248,11 @@
     const tabs = SECTION_KEYS.map(section => `<button class="section-tab ${section === currentSection ? 'active' : ''}" data-view="inventory" data-section="${section}">${SECTION_META[section].icon} ${sectionLabel(section)} <span>(${getSectionItems(section).length})</span></button>`).join('');
     return `${pageTitle('المخزون', sectionLabel(currentSection), 'راقب الكمية والتكلفة والباركود، واجعل كل صنف جاهزاً للبيع.', '<button class="btn primary" data-action="add-item">+ إضافة مادة جديدة</button>')}
       <div class="section-tabs">${tabs}</div>${renderStats(items)}<div class="card"><div class="toolbar"><div class="toolbar-search"><span>⌕</span><input id="inventorySearch" type="search" placeholder="فلترة مواد القسم..." value="${escapeHTML(search)}"></div><div class="button-row"><button class="btn secondary" data-action="import-section">⇧ إدراج ملف إكسل</button><button class="btn ghost" data-action="download-template">⇩ تنزيل نموذج</button></div></div><div class="table-wrap"><table class="item-table"><thead><tr><th>المادة</th><th>التكلفة</th><th>المتوفر</th><th>المبيع</th><th>الباركود</th><th>إجراءات</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  }
+
+  function renderStock() {
+    const tabs = `<div class="stock-hub-tabs"><button class="section-tab ${activeStockTab === 'inventory' ? 'active' : ''}" data-action="stock-tab" data-stock-tab="inventory">◈ المخزون وأقسامه</button><button class="section-tab ${activeStockTab === 'shortages' ? 'active' : ''}" data-action="stock-tab" data-stock-tab="shortages">△ النقوصات وأقسامها <span>(${totalShortages()})</span></button></div>`;
+    return `${tabs}${activeStockTab === 'inventory' ? renderInventory() : renderShortages()}`;
   }
 
   function renderPOS() {
@@ -716,6 +726,7 @@
     else if (action === 'print-invoice') window.print();
     else if (action === 'end-day') openEndDayModal();
     else if (action === 'confirm-close-day') closeDay();
+    else if (action === 'stock-tab') { activeStockTab = actionButton.dataset.stockTab || 'inventory'; renderCurrentView(); }
     else if (action === 'shortage-tab') { activeShortageTab = actionButton.dataset.section; renderCurrentView(); }
     else if (action === 'mark-shortage') { state.shortages[actionButton.dataset.section] = state.shortages[actionButton.dataset.section].filter(item => item.id !== actionButton.dataset.id); saveState(); renderCurrentView(); showToast('تم تسجيل التعويض', 'أزيلت المادة من قائمة النقوصات.'); }
     else if (action === 'clear-shortages') { state.shortages[actionButton.dataset.section] = []; saveState(); renderCurrentView(); showToast('تم تفريغ نقوصات القسم'); }

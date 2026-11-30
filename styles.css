@@ -120,6 +120,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .empty-state strong { display: block; color: var(--ink); font-size: 13px; }
 .empty-state p { margin: 6px 0 0; font-size: 11px; }
 .section-tabs { gap: 7px; flex-wrap: wrap; margin-bottom: 19px; }
+.stock-hub-tabs { display: flex; gap: 9px; flex-wrap: wrap; margin-bottom: 22px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.stock-hub-tabs .section-tab { flex: 1 1 220px; }
 .section-tab { min-height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: var(--surface); font-size: 11px; font-weight: 700; }
 .section-tab.active { color: var(--teal); background: var(--teal-soft); border-color: transparent; }
 .toolbar { justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 15px 18px; margin-bottom: 16px; background: var(--surface-2); border-radius: 14px; }
