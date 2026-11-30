@@ -22,6 +22,7 @@
   let currentView = 'dashboard';
   let currentSection = 'accessories';
   let activeShortageTab = 'accessories';
+  let activeDebtTab = 'all';
   let posQuery = '';
   let invoiceToShow = null;
   let onboardingStep = 0;
@@ -49,7 +50,7 @@
       const merged = { ...fallback, ...saved, settings: { ...fallback.settings, ...(saved.settings || {}) } };
       merged.items = Array.isArray(saved.items) ? saved.items : [];
       merged.todaySales = Array.isArray(saved.todaySales) ? saved.todaySales : [];
-      merged.closedDays = Array.isArray(saved.closedDays) ? saved.closedDays : [];
+      merged.closedDays = Array.isArray(saved.closedDays) ? saved.closedDays.map(day => ({ ...day, invoices: Array.isArray(day.invoices) ? day.invoices : [] })) : [];
       merged.debts = Array.isArray(saved.debts) ? saved.debts : [];
       merged.settlements = Array.isArray(saved.settlements) ? saved.settlements : [];
       merged.cart = Array.isArray(saved.cart) ? saved.cart : [];
@@ -63,8 +64,10 @@
       merged.todaySales = merged.todaySales.map(invoice => ({
         ...invoice, id: invoice.id || uid('invoice'), invoiceNo: String(invoice.invoiceNo || 'INV-0000'), createdAt: invoice.createdAt || new Date().toISOString(),
         items: Array.isArray(invoice.items) ? invoice.items.map(item => ({ ...item, section: SECTION_KEYS.includes(item.section) ? item.section : 'accessories', itemName: String(item.itemName || 'مادة'), qty: parseNumber(item.qty), sellPriceIQD: parseNumber(item.sellPriceIQD), costIQD: parseNumber(item.costIQD), subtotalIQD: parseNumber(item.subtotalIQD), costTotalIQD: parseNumber(item.costTotalIQD), profitIQD: parseNumber(item.profitIQD) })) : [],
-        totalIQD: parseNumber(invoice.totalIQD), costIQD: parseNumber(invoice.costIQD), profitIQD: parseNumber(invoice.profitIQD)
+        totalIQD: parseNumber(invoice.totalIQD), costIQD: parseNumber(invoice.costIQD), profitIQD: parseNumber(invoice.profitIQD), paymentType: invoice.paymentType === 'credit' ? 'credit' : 'cash', customer: String(invoice.customer || ''), debtNote: String(invoice.debtNote || '')
       }));
+      merged.debts = merged.debts.map(debt => ({ ...debt, type: debt.type === 'sale' ? 'sale' : 'manual', section: ['devices', 'iphones'].includes(debt.section) ? debt.section : (debt.type === 'sale' ? 'devices' : 'general'), amountIQD: parseNumber(debt.amountIQD), costIQD: parseNumber(debt.costIQD), profitIQD: parseNumber(debt.profitIQD), createdAt: debt.createdAt || new Date().toISOString(), items: Array.isArray(debt.items) ? debt.items : [] }));
+      merged.settlements = merged.settlements.map(debt => ({ ...debt, type: debt.type === 'sale' ? 'sale' : 'manual', section: ['devices', 'iphones'].includes(debt.section) ? debt.section : (debt.type === 'sale' ? 'devices' : 'general'), amountIQD: parseNumber(debt.amountIQD), costIQD: parseNumber(debt.costIQD), profitIQD: parseNumber(debt.profitIQD), items: Array.isArray(debt.items) ? debt.items : [] }));
       merged.cart = merged.cart.filter(row => row && getItemFromList(merged.items, row.itemId)).map(row => ({ ...row, qty: parseNumber(row.qty), sellPriceIQD: parseNumber(row.sellPriceIQD), costIQD: parseNumber(row.costIQD) }));
       return merged;
     } catch (error) {
@@ -255,7 +258,7 @@
     const total = state.todaySales.reduce((sum, invoice) => sum + parseNumber(invoice.totalIQD), 0);
     const profit = state.todaySales.reduce((sum, invoice) => sum + parseNumber(invoice.profitIQD), 0);
     const qty = state.todaySales.reduce((sum, invoice) => sum + invoice.items.reduce((s, item) => s + parseNumber(item.qty), 0), 0);
-    const rows = state.todaySales.length ? state.todaySales.map(invoice => `<div class="activity-row"><div class="avatar">#</div><div class="activity-copy"><strong>فاتورة ${escapeHTML(invoice.invoiceNo)}</strong><small>${dateTime(invoice.createdAt)} · ${invoice.items.length.toLocaleString('ar-IQ')} مواد · ${qtyLabel(invoice.items)}</small></div><div class="activity-value"><b>${formatUSD(invoice.totalIQD)}</b><button class="btn small ghost" data-action="view-invoice" data-id="${invoice.id}">عرض / إعادة طباعة</button></div></div>`).join('') : `<div class="empty-state"><div class="empty-icon">↗</div><strong>سجل اليوم فارغ</strong><p>عند إتمام أول بيع سيظهر هنا مع صافي الربح.</p></div>`;
+    const rows = state.todaySales.length ? state.todaySales.map(invoice => `<div class="activity-row"><div class="avatar">#</div><div class="activity-copy"><strong>فاتورة ${escapeHTML(invoice.invoiceNo)} ${invoice.paymentType === 'credit' ? '<span class="status-badge warning">آجل</span>' : '<span class="status-badge success">نقد</span>'}</strong><small>${dateTime(invoice.createdAt)} · ${invoice.items.length.toLocaleString('ar-IQ')} مواد · ${qtyLabel(invoice.items)}${invoice.customer ? ` · الزبون: ${escapeHTML(invoice.customer)}` : ''}</small></div><div class="activity-value"><b>${formatUSD(invoice.totalIQD)}</b><button class="btn small ghost" data-action="view-invoice" data-id="${invoice.id}">عرض / إعادة طباعة</button></div></div>`).join('') : `<div class="empty-state"><div class="empty-icon">↗</div><strong>سجل اليوم فارغ</strong><p>عند إتمام أول بيع سيظهر هنا مع صافي الربح.</p></div>`;
     const endDayAction = `<button class="btn primary" data-action="end-day" ${state.todaySales.length ? '' : 'disabled'}>إغلاق حساب اليوم</button>`;
     return `${pageTitle('المبيعات', 'مبيعات اليوم', 'تابع الإيراد والربح وأغلق يومك بسجل واضح.', endDayAction)}<div class="stats-grid">${statCard('عدد الفواتير', state.todaySales.length.toLocaleString('ar-IQ'), '#', 'منذ آخر إغلاق')}${statCard('إجمالي المبيعات', moneyHTML(total), '↗', `${qty.toLocaleString('ar-IQ')} قطع مباعة`)}${statCard('صافي الربح اليومي', moneyHTML(profit), '✦', 'الإيراد ناقص التكلفة')}${statCard('آخر إغلاق', state.closedDays[0] ? dateOnly(state.closedDays[0].closedAt) : '—', '◷', state.closedDays.length ? `${state.closedDays.length} أيام محفوظة` : 'لم يغلق بعد')}</div><div class="card"><div class="card-heading"><div><h2>فواتير اليوم</h2><p>يمكنك فتح أي فاتورة وإعادة طباعتها.</p></div><span class="mini-note"><i></i> محفوظ محلياً</span></div><div class="activity-list">${rows}</div></div>`;
   }
@@ -273,17 +276,27 @@
   function renderDebts() {
     const currentTotal = state.debts.reduce((sum, debt) => sum + parseNumber(debt.amountIQD), 0);
     const settledTotal = state.settlements.reduce((sum, debt) => sum + parseNumber(debt.amountIQD), 0);
-    const debtRows = state.debts.length ? state.debts.map(debt => `<div class="debt-row"><div><strong>${escapeHTML(debt.person)}</strong><small>${dateTime(debt.createdAt)}</small></div><div class="debt-note"><small>التفاصيل</small><strong>${escapeHTML(debt.note || '—')}</strong></div><div><small>المبلغ</small><strong class="debt-value">${moneyText(debt.amountIQD)}</strong></div><button class="btn small gold" data-action="settle-debt" data-id="${debt.id}">تسديد / حذف</button></div>`).join('') : `<div class="empty-state"><div class="empty-icon">≋</div><strong>لا توجد ديون حالية</strong><p>سجّل ديناً جديداً ليظهر في القائمة.</p></div>`;
-    return `${pageTitle('الحسابات', 'الديون والتسديد', 'لا نحذف الدين؛ ننقله بسجل تسديد مؤرخ عند إغلاقه.', '<button class="btn primary" data-action="add-debt">+ إضافة دين جديد</button>')}<div class="stats-grid">${statCard('إجمالي الديون الحالية', moneyHTML(currentTotal), '≋', `${state.debts.length} سجلات مفتوحة`)}${statCard('إجمالي المسدد', moneyHTML(settledTotal), '✓', `${state.settlements.length} سجلات مكتملة`)}${statCard('أقدم دين', state.debts.length ? dateOnly(state.debts[state.debts.length - 1].createdAt) : '—', '◷', 'تاريخ الإنشاء')}${statCard('آخر تسديد', state.settlements.length ? dateOnly(state.settlements[0].paidAt) : '—', '↗', 'تاريخ النقل للسجل')}</div><div class="debt-grid"><div class="card form-card"><div class="card-heading" style="padding:0 0 16px;border:0"><div><h2>دين جديد</h2><p>سجّل المبلغ بالدينار العراقي.</p></div></div>${debtFormHTML()}</div><div class="card"><div class="card-heading"><div><h2>الديون الحالية</h2><p>اضغط تسديد / حذف لنقل السجل إلى التسديد.</p></div></div>${debtRows}</div></div><div class="card" style="margin-top:20px"><div class="card-heading"><div><h2>قسم التسديد</h2><p>سجل تاريخي لا يُحذف مع تسديد الدين.</p></div></div>${settlementRowsHTML()}</div>`;
+    const saleDebts = state.debts.filter(debt => debt.type === 'sale' && (activeDebtTab === 'all' || debt.section === activeDebtTab));
+    const manualDebts = state.debts.filter(debt => debt.type !== 'sale');
+    const debtRows = saleDebts.length ? saleDebts.map(debt => debtRowHTML(debt, true)).join('') : `<div class="empty-state"><div class="empty-icon">≋</div><strong>لا توجد ديون مبيعات في هذا القسم</strong><p>عند اختيار «بيع بالأجل» من الكاشير ستظهر الفاتورة هنا.</p></div>`;
+    const manualRows = manualDebts.length ? manualDebts.map(debt => debtRowHTML(debt, false)).join('') : `<div class="empty-state"><div class="empty-icon">＋</div><strong>لا توجد ديون يدوية</strong><p>أدخل اسم الزبون والمبلغ والملاحظة من النموذج.</p></div>`;
+    const tabs = ['all', 'devices', 'iphones'].map(tab => `<button class="section-tab ${activeDebtTab === tab ? 'active' : ''}" data-action="debt-tab" data-section="${tab}">${tab === 'all' ? 'كل ديون المبيعات' : sectionLabel(tab)} <span>(${state.debts.filter(debt => debt.type === 'sale' && (tab === 'all' || debt.section === tab)).length})</span></button>`).join('');
+    return `${pageTitle('الحسابات', 'الديون والتسديد', 'بيع الأجل يحفظ الفاتورة كاملة، والتسديد ينقل الدين إلى سجل مؤرخ.', '<button class="btn primary" data-action="add-debt">+ إضافة دين يدوي</button>')}<div class="stats-grid">${statCard('إجمالي الديون الحالية', moneyHTML(currentTotal), '≋', `${state.debts.length} سجلات مفتوحة`)}${statCard('إجمالي المسدد', moneyHTML(settledTotal), '✓', `${state.settlements.length} سجلات مكتملة`)}${statCard('أرباح البيع الآجل', moneyHTML(state.debts.filter(debt => debt.type === 'sale').reduce((sum, debt) => sum + debt.profitIQD, 0)), '✦', 'محفوظة ضمن الفواتير')}${statCard('آخر تسديد', state.settlements.length ? dateOnly(state.settlements[0].paidAt) : '—', '↗', 'تاريخ النقل للسجل')}</div><div class="card" style="margin-bottom:20px"><div class="card-heading"><div><h2>ديون المبيعات الآجلة</h2><p>مقسمة إلى ديون أجهزة وديون أيفونات، مع تفاصيل الفاتورة والتكلفة والربح.</p></div></div><div class="section-tabs">${tabs}</div><div class="activity-list">${debtRows}</div></div><div class="debt-grid"><div class="card form-card"><div class="card-heading" style="padding:0 0 16px;border:0"><div><h2>دين يدوي جديد</h2><p>للدين غير المرتبط بفاتورة بيع.</p></div></div>${debtFormHTML()}</div><div class="card"><div class="card-heading"><div><h2>الديون اليدوية</h2><p>هذه القائمة منفصلة عن ديون المبيعات الآجلة.</p></div></div>${manualRows}</div></div><div class="card" style="margin-top:20px"><div class="card-heading"><div><h2>قسم التسديدات</h2><p>كل تسديد يحتفظ بتاريخ اليوم وتفاصيل الفاتورة إن كان الدين ناتجاً من بيع.</p></div></div>${settlementRowsHTML()}</div>`;
+  }
+
+  function debtRowHTML(debt, saleDebt) {
+    const detail = saleDebt ? `<small>${escapeHTML(debt.invoiceNo || 'فاتورة')} · ${sectionLabel(debt.section)} · ${dateTime(debt.createdAt)}</small>` : `<small>${dateTime(debt.createdAt)} · ${debt.section && debt.section !== 'general' ? sectionLabel(debt.section) : 'عام'}</small>`;
+    const extra = saleDebt ? `<div class="debt-note"><small>التكلفة / الربح</small><strong>${moneyText(debt.costIQD)} / ${moneyText(debt.profitIQD)}</strong></div>` : `<div class="debt-note"><small>الملاحظة</small><strong>${escapeHTML(debt.note || '—')}</strong></div>`;
+    return `<div class="debt-row"><div><strong>${escapeHTML(debt.person)}</strong>${detail}</div>${extra}<div><small>المبلغ الكلي</small><strong class="debt-value">${moneyText(debt.amountIQD)}</strong></div><button class="btn small gold" data-action="settle-debt" data-id="${debt.id}">تسديد</button></div>`;
   }
 
   function debtFormHTML() {
-    return `<form data-form="debt"><div class="form-grid"><div class="field full"><label for="debtPerson">اسم الشخص</label><input id="debtPerson" name="person" required placeholder="مثال: أحمد علي"></div><div class="field"><label for="debtAmount">المبلغ بالعراقي</label><input id="debtAmount" name="amountIQD" required type="number" min="1" step="1" placeholder="250000"></div><div class="field"><label for="debtNote">ملاحظة / تفاصيل</label><input id="debtNote" name="note" placeholder="سبب الدين أو موعد التسديد"></div></div><div class="form-actions"><button class="btn primary" type="submit">حفظ الدين</button></div></form>`;
+    return `<form data-form="debt"><div class="form-grid"><div class="field full"><label for="debtPerson">اسم الزبون</label><input id="debtPerson" name="person" required placeholder="مثال: أحمد علي"></div><div class="field"><label for="debtAmount">المبلغ بالعراقي</label><input id="debtAmount" name="amountIQD" required type="number" min="1" step="1" placeholder="250000"></div><div class="field"><label for="debtSection">القسم</label><select id="debtSection" name="section"><option value="general">دين عام</option><option value="devices">الأجهزة</option><option value="iphones">الأيفونات</option></select></div><div class="field full"><label for="debtNote">ملاحظة / تفاصيل</label><input id="debtNote" name="note" placeholder="سبب الدين أو موعد التسديد"></div></div><div class="form-actions"><button class="btn primary" type="submit">حفظ الدين</button></div></form>`;
   }
 
   function settlementRowsHTML() {
     if (!state.settlements.length) return `<div class="empty-state"><div class="empty-icon">✓</div><strong>لا توجد تسديدات بعد</strong><p>السجلات المسددة ستبقى محفوظة هنا.</p></div>`;
-    return `<div class="activity-list">${state.settlements.slice(0, 10).map(debt => `<div class="activity-row"><div class="avatar">✓</div><div class="activity-copy"><strong>${escapeHTML(debt.person)}</strong><small>أُغلق في ${dateTime(debt.paidAt)} · ${escapeHTML(debt.note || 'بدون ملاحظة')}</small></div><div class="activity-value">${formatUSD(debt.amountIQD)}</div></div>`).join('')}</div>`;
+    return `<div class="activity-list">${state.settlements.slice(0, 10).map(debt => `<div class="activity-row"><div class="avatar">✓</div><div class="activity-copy"><strong>${escapeHTML(debt.person)} ${debt.type === 'sale' ? '<span class="status-badge success">فاتورة مبيعات</span>' : '<span class="status-badge">دين يدوي</span>'}</strong><small>أُغلق في ${dateTime(debt.paidAt)} · ${escapeHTML(debt.invoiceNo || debt.note || 'بدون ملاحظة')}${debt.type === 'sale' ? ` · التكلفة ${moneyText(debt.costIQD)} · الربح ${moneyText(debt.profitIQD)}` : ''}</small></div><div class="activity-value">${formatUSD(debt.amountIQD)}</div></div>`).join('')}</div>`;
   }
 
   function renderBackup() {
@@ -337,7 +350,15 @@
   function openCheckoutConfirm() {
     const total = state.cart.reduce((sum, row) => sum + row.sellPriceIQD * row.qty, 0);
     const profit = state.cart.reduce((sum, row) => sum + (row.sellPriceIQD - row.costIQD) * row.qty, 0);
-    openModal(`<h2>تأكيد إتمام البيع</h2><p class="modal-subtitle">سيتم خصم ${state.cart.reduce((sum, row) => sum + row.qty, 0)} قطع وتسجيلها في مبيعات اليوم والنقوصات.</p><div class="summary-line"><span>إجمالي الفاتورة</span><b>${moneyText(total)}</b></div><div class="summary-line"><span>صافي الربح المتوقع</span><b>${moneyText(profit)}</b></div><div class="form-actions"><button class="btn ghost" data-action="close-modal">العودة للسلة</button><button class="btn primary" data-action="confirm-checkout">تأكيد وإصدار الفاتورة</button></div>`);
+    openModal(`<h2>طريقة استلام المبلغ</h2><p class="modal-subtitle">سيتم خصم ${state.cart.reduce((sum, row) => sum + row.qty, 0)} قطع وتسجيل الفاتورة والنقوصات. اختر نقداً أو سجّلها على الحساب.</p><div class="summary-line"><span>إجمالي الفاتورة</span><b>${moneyText(total)}</b></div><div class="summary-line"><span>صافي الربح</span><b>${moneyText(profit)}</b></div><div class="choice-grid"><button class="choice-card" data-action="confirm-cash-checkout"><span class="choice-icon">د.ع</span><span><strong>بيع نقداً</strong><small>يُضاف المبلغ مباشرة إلى الكاش المحصل.</small></span></button><button class="choice-card" data-action="open-credit-checkout"><span class="choice-icon">≋</span><span><strong>بيع بالأجل</strong><small>أدخل اسم الزبون وتفاصيل الدين.</small></span></button></div><div class="form-actions"><button class="btn ghost" data-action="close-modal">العودة للسلة</button></div>`);
+  }
+
+  function openCreditCheckout() {
+    const total = state.cart.reduce((sum, row) => sum + row.sellPriceIQD * row.qty, 0);
+    const cost = state.cart.reduce((sum, row) => sum + row.costIQD * row.qty, 0);
+    const suggestedSection = state.cart.find(row => ['devices', 'iphones'].includes(row.section))?.section || 'devices';
+    openModal(`<h2>بيع بالأجل</h2><p class="modal-subtitle">الفاتورة ستظهر في مبيعات اليوم كاملة، وسيُفتح بها دين قابل للتسديد.</p><form data-form="credit-sale"><div class="form-grid"><div class="field full"><label for="creditCustomer">اسم الزبون</label><input id="creditCustomer" name="customer" required placeholder="مثال: ياسر محمد"></div><div class="field"><label for="creditSection">قسم الدين</label><select id="creditSection" name="section"><option value="devices" ${suggestedSection === 'devices' ? 'selected' : ''}>ديون الأجهزة</option><option value="iphones" ${suggestedSection === 'iphones' ? 'selected' : ''}>ديون الأيفونات</option></select></div><div class="field"><label for="creditNote">ملاحظة / تفاصيل أكثر</label><input id="creditNote" name="note" placeholder="موعد التسديد أو رقم الهاتف"></div></div><div class="summary-line"><span>المبلغ الكلي</span><b>${moneyText(total)}</b></div><div class="summary-line"><span>سعر التكلفة</span><b>${moneyText(cost)}</b></div><div class="summary-line total"><span>صافي الربح</span><b>${moneyText(total - cost)}</b></div><div class="form-actions"><button type="button" class="btn ghost" data-action="close-modal">إلغاء</button><button type="submit" class="btn gold">حفظ البيع بالأجل</button></div></form>`);
+    window.setTimeout(() => document.getElementById('creditCustomer')?.focus(), 50);
   }
 
   function openEndDayModal() {
@@ -349,7 +370,8 @@
   function openDebtModal(id) {
     const debt = state.debts.find(row => row.id === id);
     if (!debt) return;
-    openModal(`<h2>نقل الدين إلى التسديد</h2><p class="modal-subtitle">لن يُحذف نهائياً؛ سيُحفظ كسجل مسدد مع وقت التنفيذ.</p><div class="summary-line"><span>الشخص</span><b>${escapeHTML(debt.person)}</b></div><div class="summary-line"><span>المبلغ</span><b>${moneyText(debt.amountIQD)}</b></div><div class="form-actions"><button class="btn ghost" data-action="close-modal">إلغاء</button><button class="btn gold" data-action="confirm-settle" data-id="${id}">تأكيد التسديد</button></div>`);
+    const saleDetails = debt.type === 'sale' ? `<div class="summary-line"><span>الفاتورة</span><b>${escapeHTML(debt.invoiceNo || '—')}</b></div><div class="summary-line"><span>التكلفة / صافي الربح</span><b>${moneyText(debt.costIQD)} / ${moneyText(debt.profitIQD)}</b></div>` : '';
+    openModal(`<h2>نقل الدين إلى التسديد</h2><p class="modal-subtitle">لن يُحذف نهائياً؛ سيُحفظ كسجل مسدد بتاريخ ووقت التنفيذ.</p><div class="summary-line"><span>الزبون</span><b>${escapeHTML(debt.person)}</b></div><div class="summary-line"><span>المبلغ الكلي</span><b>${moneyText(debt.amountIQD)}</b></div>${saleDetails}<div class="form-actions"><button class="btn ghost" data-action="close-modal">إلغاء</button><button class="btn gold" data-action="confirm-settle" data-id="${id}">تأكيد التسديد اليوم</button></div>`);
   }
 
   function openDeleteModal(item) {
@@ -386,7 +408,7 @@
     return true;
   }
 
-  function completeSale() {
+  function completeSale(paymentType = 'cash', creditDetails = {}) {
     if (!state.cart.length) return;
     const createdAt = new Date().toISOString();
     const invoiceNo = `INV-${String((state.settings.lastInvoiceNo || 0) + 1).padStart(4, '0')}`;
@@ -405,15 +427,19 @@
       const costTotal = row.costIQD * row.qty;
       item.qty = parseNumber(item.qty) - row.qty;
       item.soldQty = parseNumber(item.soldQty) + row.qty;
-      item.cashIQD = parseNumber(item.cashIQD) + subtotal;
+      if (paymentType === 'cash') item.cashIQD = parseNumber(item.cashIQD) + subtotal;
       const shortage = { id: uid('short'), itemName: item.name, barcode: item.barcode, qty: row.qty, createdAt, invoiceNo };
       state.shortages[item.section].unshift(shortage);
       invoiceItems.push({ itemId: item.id, itemName: item.name, section: item.section, barcode: item.barcode, qty: row.qty, sellPriceIQD: row.sellPriceIQD, costIQD: row.costIQD, subtotalIQD: subtotal, costTotalIQD: costTotal, profitIQD: subtotal - costTotal });
     }
     const totalIQD = invoiceItems.reduce((sum, item) => sum + item.subtotalIQD, 0);
     const costIQD = invoiceItems.reduce((sum, item) => sum + item.costTotalIQD, 0);
-    const invoice = { id: uid('invoice'), invoiceNo, createdAt, items: invoiceItems, totalIQD, costIQD, profitIQD: totalIQD - costIQD };
+    const invoice = { id: uid('invoice'), invoiceNo, createdAt, items: invoiceItems, totalIQD, costIQD, profitIQD: totalIQD - costIQD, paymentType, customer: paymentType === 'credit' ? creditDetails.customer : '', debtNote: paymentType === 'credit' ? creditDetails.note : '' };
     state.todaySales.unshift(invoice);
+    if (paymentType === 'credit') {
+      const debt = { id: uid('debt'), type: 'sale', section: creditDetails.section === 'iphones' ? 'iphones' : 'devices', person: creditDetails.customer, amountIQD: totalIQD, costIQD, profitIQD: totalIQD - costIQD, note: creditDetails.note, invoiceNo, sourceInvoiceId: invoice.id, items: invoiceItems.map(item => ({ ...item })), createdAt };
+      state.debts.unshift(debt);
+    }
     state.settings.lastInvoiceNo = (state.settings.lastInvoiceNo || 0) + 1;
     state.cart = [];
     saveState();
@@ -421,7 +447,7 @@
     invoiceToShow = invoice;
     renderCurrentView();
     showInvoice(invoice);
-    showToast('تم إتمام البيع', `الفاتورة ${invoiceNo} حُفظت وخصمت من المخزون.`);
+    showToast(paymentType === 'credit' ? 'تم حفظ البيع بالأجل' : 'تم إتمام البيع', paymentType === 'credit' ? `${invoiceNo} · دين ${creditDetails.customer} بقيمة ${formatIQD(totalIQD)}` : `الفاتورة ${invoiceNo} حُفظت وخصمت من المخزون.`);
   }
 
   function showInvoice(invoice) {
@@ -433,7 +459,7 @@
   function invoiceHTML(invoice) {
     const rows = invoice.items.map((item, index) => `<tr><td>${index + 1}</td><td>${escapeHTML(item.itemName)}</td><td>${sectionLabel(item.section)}</td><td>${item.qty}</td><td>${moneyText(item.sellPriceIQD)}</td><td>${moneyText(item.subtotalIQD)}</td></tr>`).join('');
     const qty = invoice.items.reduce((sum, item) => sum + item.qty, 0);
-    return `<div class="invoice-sheet"><div class="invoice-header"><div><h1>${escapeHTML(state.settings.storeName || 'الفوري للحسابات')}</h1><p>فاتورة مبيعات رسمية · شكراً لثقتكم</p></div><div class="invoice-meta"><strong>${escapeHTML(invoice.invoiceNo)}</strong><span>${dateTime(invoice.createdAt)}</span></div></div><table class="invoice-table"><thead><tr><th>#</th><th>المادة</th><th>القسم</th><th>الكمية</th><th>سعر المفرد</th><th>المجموع</th></tr></thead><tbody>${rows}</tbody></table><div class="invoice-totals"><div><span>عدد القطع</span><b>${qty}</b></div><div><span>الإجمالي بالدولار</span><b>${formatUSD(invoice.totalIQD)}</b></div><div><span>الإجمالي بالعراقي</span><b>${formatIQD(invoice.totalIQD)}</b></div></div><div class="invoice-footer">${escapeHTML(state.settings.storeName || 'الفوري للحسابات')} · كل حركة محسوبة وموجودة عندك</div></div>`;
+    return `<div class="invoice-sheet"><div class="invoice-header"><div><h1>${escapeHTML(state.settings.storeName || 'الفوري للحسابات')}</h1><p>فاتورة مبيعات رسمية · ${invoice.paymentType === 'credit' ? 'بيع بالأجل' : 'بيع نقدي'}${invoice.customer ? ` · الزبون: ${escapeHTML(invoice.customer)}` : ''}</p></div><div class="invoice-meta"><strong>${escapeHTML(invoice.invoiceNo)}</strong><span>${dateTime(invoice.createdAt)}</span></div></div><table class="invoice-table"><thead><tr><th>#</th><th>المادة</th><th>القسم</th><th>الكمية</th><th>سعر المفرد</th><th>المجموع</th></tr></thead><tbody>${rows}</tbody></table><div class="invoice-totals"><div><span>عدد القطع</span><b>${qty}</b></div><div><span>الإجمالي بالدولار</span><b>${formatUSD(invoice.totalIQD)}</b></div><div><span>الإجمالي بالعراقي</span><b>${formatIQD(invoice.totalIQD)}</b></div></div><div class="invoice-footer">${escapeHTML(state.settings.storeName || 'الفوري للحسابات')} · ${invoice.paymentType === 'credit' ? 'المبلغ مسجل كدين قابل للتسديد' : 'المبلغ مستلم نقداً'}</div></div>`;
   }
 
   function closeInvoice() {
@@ -444,7 +470,7 @@
   function closeDay() {
     const totalIQD = state.todaySales.reduce((sum, invoice) => sum + invoice.totalIQD, 0);
     const profitIQD = state.todaySales.reduce((sum, invoice) => sum + invoice.profitIQD, 0);
-    state.closedDays.unshift({ id: uid('closed'), closedAt: new Date().toISOString(), invoiceCount: state.todaySales.length, totalIQD, profitIQD });
+    state.closedDays.unshift({ id: uid('closed'), closedAt: new Date().toISOString(), invoiceCount: state.todaySales.length, totalIQD, profitIQD, invoices: JSON.parse(JSON.stringify(state.todaySales)) });
     state.todaySales = [];
     saveState();
     closeModal();
@@ -457,6 +483,12 @@
     if (index === -1) return;
     const debt = state.debts.splice(index, 1)[0];
     debt.paidAt = new Date().toISOString();
+    if (debt.type === 'sale') {
+      (debt.items || []).forEach(row => {
+        const item = getItem(row.itemId);
+        if (item) item.cashIQD = parseNumber(item.cashIQD) + parseNumber(row.subtotalIQD);
+      });
+    }
     state.settlements.unshift(debt);
     saveState();
     closeModal();
@@ -475,6 +507,7 @@
     const match = entries.find(([key]) => wanted.includes(normalizedKey(key)));
     return match ? match[1] : '';
   }
+  function parseJSONValue(value, fallback) { try { const parsed = JSON.parse(String(value || '')); return parsed; } catch (_) { return fallback; } }
 
   function csvRows(text) {
     return text.split(/\r?\n/).map(line => line.split(/[;,\t]/).map(cell => cell.trim().replace(/^"|"$/g, '')));
@@ -531,10 +564,10 @@
         if (section) importedItems += importSectionRows(rows, section);
         else if (normalizedKey(sheetName) === normalizedKey('الديون')) {
           const records = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
-          records.forEach(record => { const person = getRecordValue(record, ['الشخص', 'اسم الشخص', 'person']); const amount = parseNumber(getRecordValue(record, ['المبلغ بالعراقي', 'المبلغ', 'amountIQD'])); if (person && amount) state.debts.push({ id: uid('debt'), person, amountIQD: amount, note: getRecordValue(record, ['الملاحظة', 'التفاصيل', 'note']), createdAt: getRecordValue(record, ['تاريخ الإنشاء', 'createdAt']) || new Date().toISOString() }); });
+          records.forEach(record => { const person = getRecordValue(record, ['الشخص', 'اسم الشخص', 'person']); const amount = parseNumber(getRecordValue(record, ['المبلغ بالعراقي', 'المبلغ', 'amountIQD'])); const type = getRecordValue(record, ['النوع', 'type']).includes('آجل') || getRecordValue(record, ['النوع', 'type']) === 'sale' ? 'sale' : 'manual'; const section = findSectionFromName(getRecordValue(record, ['القسم', 'section'])) || (type === 'sale' ? 'devices' : 'general'); if (person && amount) state.debts.push({ id: uid('debt'), type, section, person, invoiceNo: getRecordValue(record, ['رقم الفاتورة', 'invoiceNo']), amountIQD: amount, costIQD: parseNumber(getRecordValue(record, ['التكلفة بالعراقي', 'التكلفة', 'costIQD'])), profitIQD: parseNumber(getRecordValue(record, ['الربح بالعراقي', 'الربح', 'profitIQD'])), note: getRecordValue(record, ['الملاحظة', 'التفاصيل', 'note']), createdAt: getRecordValue(record, ['تاريخ الإنشاء', 'createdAt']) || new Date().toISOString(), items: parseJSONValue(getRecordValue(record, ['تفاصيل المواد', 'items']), []) }); });
         } else if (normalizedKey(sheetName) === normalizedKey('التسديد')) {
           const records = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
-          records.forEach(record => { const person = getRecordValue(record, ['الشخص', 'اسم الشخص', 'person']); const amount = parseNumber(getRecordValue(record, ['المبلغ بالعراقي', 'المبلغ', 'amountIQD'])); if (person && amount) state.settlements.push({ id: uid('settled'), person, amountIQD: amount, note: getRecordValue(record, ['الملاحظة', 'التفاصيل', 'note']), createdAt: getRecordValue(record, ['تاريخ الإنشاء', 'createdAt']) || new Date().toISOString(), paidAt: getRecordValue(record, ['تاريخ التسديد', 'paidAt']) || new Date().toISOString() }); });
+          records.forEach(record => { const person = getRecordValue(record, ['الشخص', 'اسم الشخص', 'person']); const amount = parseNumber(getRecordValue(record, ['المبلغ بالعراقي', 'المبلغ', 'amountIQD'])); const type = getRecordValue(record, ['النوع', 'type']).includes('آجل') || getRecordValue(record, ['النوع', 'type']) === 'sale' ? 'sale' : 'manual'; const section = findSectionFromName(getRecordValue(record, ['القسم', 'section'])) || (type === 'sale' ? 'devices' : 'general'); if (person && amount) state.settlements.push({ id: uid('settled'), type, section, person, invoiceNo: getRecordValue(record, ['رقم الفاتورة', 'invoiceNo']), amountIQD: amount, costIQD: parseNumber(getRecordValue(record, ['التكلفة بالعراقي', 'التكلفة', 'costIQD'])), profitIQD: parseNumber(getRecordValue(record, ['الربح بالعراقي', 'الربح', 'profitIQD'])), note: getRecordValue(record, ['الملاحظة', 'التفاصيل', 'note']), createdAt: getRecordValue(record, ['تاريخ الإنشاء', 'createdAt']) || new Date().toISOString(), paidAt: getRecordValue(record, ['تاريخ التسديد', 'paidAt']) || new Date().toISOString(), items: parseJSONValue(getRecordValue(record, ['تفاصيل المواد', 'items']), []) }); });
         } else if (normalizedKey(sheetName) === normalizedKey('الإعدادات')) {
           const records = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
           records.forEach(record => { const key = normalizedKey(record['المفتاح'] || record.key); const value = record['القيمة'] ?? record.value; if (key.includes('اسمالمحل')) state.settings.storeName = String(value || state.settings.storeName); if (key.includes('سعرالدولار')) state.settings.dollarRate = parseNumber(value); });
@@ -542,7 +575,7 @@
           salesSheets.push(XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' }));
         } else if (normalizedKey(sheetName) === normalizedKey('الأيام المغلقة')) {
           const records = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
-          records.forEach(record => { const closedAt = getRecordValue(record, ['تاريخ الإغلاق', 'closedAt']) || new Date().toISOString(); state.closedDays.push({ id: uid('closed'), closedAt, invoiceCount: parseNumber(getRecordValue(record, ['عدد الفواتير', 'invoiceCount'])), totalIQD: parseNumber(getRecordValue(record, ['الإجمالي بالعراقي', 'totalIQD'])), profitIQD: parseNumber(getRecordValue(record, ['صافي الربح بالعراقي', 'profitIQD'])) }); });
+          records.forEach(record => { const closedAt = getRecordValue(record, ['تاريخ الإغلاق', 'closedAt']) || new Date().toISOString(); state.closedDays.push({ id: uid('closed'), closedAt, invoiceCount: parseNumber(getRecordValue(record, ['عدد الفواتير', 'invoiceCount'])), totalIQD: parseNumber(getRecordValue(record, ['الإجمالي بالعراقي', 'totalIQD'])), profitIQD: parseNumber(getRecordValue(record, ['صافي الربح بالعراقي', 'profitIQD'])), invoices: parseJSONValue(getRecordValue(record, ['تفاصيل الفواتير', 'invoices']), []) }); });
         } else if (normalizedKey(sheetName) === normalizedKey('النقوصات')) {
           const records = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
           records.forEach(record => { const sectionKey = findSectionFromName(getRecordValue(record, ['القسم', 'section'])) || 'accessories'; const itemName = getRecordValue(record, ['المادة', 'اسم المادة', 'itemName']); if (itemName) state.shortages[sectionKey].push({ id: uid('short'), itemName, barcode: getRecordValue(record, ['الباركود', 'barcode']), qty: parseNumber(getRecordValue(record, ['الكمية', 'qty'])), createdAt: getRecordValue(record, ['تاريخ العملية', 'createdAt']) || new Date().toISOString(), invoiceNo: getRecordValue(record, ['رقم الفاتورة', 'invoiceNo']) }); });
@@ -554,7 +587,7 @@
         const qty = parseNumber(getRecordValue(record, ['الكمية', 'qty']));
         if (!invoiceNo || !itemName || qty <= 0) return;
         let invoice = state.todaySales.find(row => row.invoiceNo === invoiceNo);
-        if (!invoice) { invoice = { id: uid('invoice'), invoiceNo, createdAt: getRecordValue(record, ['التاريخ', 'createdAt']) || new Date().toISOString(), items: [], totalIQD: 0, costIQD: 0, profitIQD: 0 }; state.todaySales.push(invoice); }
+        if (!invoice) { const payment = getRecordValue(record, ['طريقة الدفع', 'paymentType']); invoice = { id: uid('invoice'), invoiceNo, createdAt: getRecordValue(record, ['التاريخ', 'createdAt']) || new Date().toISOString(), items: [], totalIQD: 0, costIQD: 0, profitIQD: 0, paymentType: payment === 'آجل' || payment === 'credit' ? 'credit' : 'cash', customer: getRecordValue(record, ['اسم الزبون', 'customer']), debtNote: '' }; state.todaySales.push(invoice); }
         const section = findSectionFromName(getRecordValue(record, ['القسم', 'section'])) || state.items.find(item => item.name === itemName)?.section || 'accessories';
         const sellPriceIQD = parseNumber(getRecordValue(record, ['سعر البيع بالعراقي', 'سعر البيع', 'sellPriceIQD']));
         const costIQD = parseNumber(getRecordValue(record, ['التكلفة بالعراقي', 'التكلفة', 'costIQD']));
@@ -591,10 +624,10 @@
       const rows = [['المعرف', 'اسم المادة', 'سعر التكلفة بالعراقي', 'الكمية', 'العدد المبيع', 'الكاش المحصل بالعراقي', 'الباركود', 'تاريخ الإضافة'], ...state.items.filter(item => item.section === section).map(item => [item.id, item.name, item.costIQD, item.qty, item.soldQty || 0, item.cashIQD || 0, item.barcode, item.createdAt])];
       XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), SECTION_META[section].short);
     });
-    const debtRows = [['المعرف', 'الشخص', 'المبلغ بالعراقي', 'الملاحظة', 'تاريخ الإنشاء'], ...state.debts.map(debt => [debt.id, debt.person, debt.amountIQD, debt.note || '', debt.createdAt])];
-    const settlementRows = [['المعرف', 'الشخص', 'المبلغ بالعراقي', 'الملاحظة', 'تاريخ الإنشاء', 'تاريخ التسديد'], ...state.settlements.map(debt => [debt.id, debt.person, debt.amountIQD, debt.note || '', debt.createdAt, debt.paidAt])];
-    const saleRows = [['رقم الفاتورة', 'التاريخ', 'اسم المادة', 'القسم', 'الكمية', 'سعر البيع بالعراقي', 'التكلفة بالعراقي', 'المجموع بالعراقي', 'الربح بالعراقي'], ...state.todaySales.flatMap(invoice => invoice.items.map(item => [invoice.invoiceNo, invoice.createdAt, item.itemName, sectionLabel(item.section), item.qty, item.sellPriceIQD, item.costIQD, item.subtotalIQD, item.profitIQD]))];
-    const closedRows = [['تاريخ الإغلاق', 'عدد الفواتير', 'الإجمالي بالعراقي', 'صافي الربح بالعراقي'], ...state.closedDays.map(day => [day.closedAt, day.invoiceCount, day.totalIQD, day.profitIQD])];
+    const debtRows = [['المعرف', 'النوع', 'القسم', 'الشخص', 'رقم الفاتورة', 'المبلغ بالعراقي', 'التكلفة بالعراقي', 'الربح بالعراقي', 'الملاحظة', 'تاريخ الإنشاء', 'تفاصيل المواد'], ...state.debts.map(debt => [debt.id, debt.type === 'sale' ? 'بيع آجل' : 'دين يدوي', debt.section === 'general' ? 'عام' : sectionLabel(debt.section), debt.person, debt.invoiceNo || '', debt.amountIQD, debt.costIQD || 0, debt.profitIQD || 0, debt.note || '', debt.createdAt, JSON.stringify(debt.items || [])])];
+    const settlementRows = [['المعرف', 'النوع', 'القسم', 'الشخص', 'رقم الفاتورة', 'المبلغ بالعراقي', 'التكلفة بالعراقي', 'الربح بالعراقي', 'الملاحظة', 'تاريخ الإنشاء', 'تاريخ التسديد', 'تفاصيل المواد'], ...state.settlements.map(debt => [debt.id, debt.type === 'sale' ? 'بيع آجل' : 'دين يدوي', debt.section === 'general' ? 'عام' : sectionLabel(debt.section), debt.person, debt.invoiceNo || '', debt.amountIQD, debt.costIQD || 0, debt.profitIQD || 0, debt.note || '', debt.createdAt, debt.paidAt, JSON.stringify(debt.items || [])])];
+    const saleRows = [['رقم الفاتورة', 'التاريخ', 'طريقة الدفع', 'اسم الزبون', 'اسم المادة', 'القسم', 'الكمية', 'سعر البيع بالعراقي', 'التكلفة بالعراقي', 'المجموع بالعراقي', 'الربح بالعراقي'], ...state.todaySales.flatMap(invoice => invoice.items.map(item => [invoice.invoiceNo, invoice.createdAt, invoice.paymentType === 'credit' ? 'آجل' : 'نقد', invoice.customer || '', item.itemName, sectionLabel(item.section), item.qty, item.sellPriceIQD, item.costIQD, item.subtotalIQD, item.profitIQD]))];
+    const closedRows = [['تاريخ الإغلاق', 'عدد الفواتير', 'الإجمالي بالعراقي', 'صافي الربح بالعراقي', 'تفاصيل الفواتير'], ...state.closedDays.map(day => [day.closedAt, day.invoiceCount, day.totalIQD, day.profitIQD, JSON.stringify(day.invoices || [])])];
     const shortageRows = [['القسم', 'المادة', 'الباركود', 'الكمية', 'تاريخ العملية', 'رقم الفاتورة'], ...SECTION_KEYS.flatMap(section => state.shortages[section].map(item => [sectionLabel(section), item.itemName, item.barcode, item.qty, item.createdAt, item.invoiceNo]))];
     const settingsRows = [['المفتاح', 'القيمة'], ['اسم المحل', state.settings.storeName], ['سعر الدولار', state.settings.dollarRate], ['آخر رقم فاتورة', state.settings.lastInvoiceNo]];
     XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(debtRows), 'الديون');
@@ -668,7 +701,8 @@
     else if (action === 'download-template') downloadTemplate(actionButton.dataset.section || currentSection);
     else if (action === 'camera-scan') openCamera();
     else if (action === 'checkout') openCheckoutConfirm();
-    else if (action === 'confirm-checkout') completeSale();
+    else if (action === 'confirm-checkout' || action === 'confirm-cash-checkout') completeSale('cash');
+    else if (action === 'open-credit-checkout') openCreditCheckout();
     else if (action === 'remove-cart') { state.cart = state.cart.filter(row => row.itemId !== actionButton.dataset.id); saveState(); renderCurrentView(); }
     else if (action === 'view-invoice') { const invoice = state.todaySales.find(row => row.id === actionButton.dataset.id); if (invoice) showInvoice(invoice); }
     else if (action === 'close-invoice') closeInvoice();
@@ -681,6 +715,7 @@
     else if (action === 'add-debt') { setView('debts'); window.setTimeout(() => document.getElementById('debtPerson')?.focus(), 50); }
     else if (action === 'settle-debt') openDebtModal(actionButton.dataset.id);
     else if (action === 'confirm-settle') settleDebt(actionButton.dataset.id);
+    else if (action === 'debt-tab') { activeDebtTab = actionButton.dataset.section || 'all'; renderCurrentView(); }
     else if (action === 'export-backup') exportBackup();
     else if (action === 'share-backup') shareBackup();
     else if (action === 'connect-drive') openDriveInfo();
@@ -704,7 +739,8 @@
     else if (form.dataset.form === 'store-edit') { state.settings.storeName = String(data.get('storeName') || '').trim(); saveState(); closeModal(); renderCurrentView(); showToast('تم تحديث اسم المحل'); }
     else if (form.dataset.form === 'item') { const id = form.dataset.id; const payload = { name: String(data.get('name') || '').trim(), costIQD: parseNumber(data.get('costIQD')), qty: parseNumber(data.get('qty')), section: String(data.get('section') || currentSection), barcode: String(data.get('barcode') || '').trim() || uniqueBarcode() }; if (!payload.name || payload.costIQD < 0 || payload.qty < 0) { showToast('تحقق من الحقول', 'الاسم والتكلفة والكمية مطلوبة.', 'warn'); return; } const duplicate = state.items.find(row => row.barcode === payload.barcode && row.id !== id); if (duplicate) { showToast('الباركود مستخدم', 'استخدم باركوداً مختلفاً.', 'warn'); return; } if (id) { const item = getItem(id); Object.assign(item, payload); } else state.items.push({ id: uid('item'), ...payload, soldQty: 0, cashIQD: 0, createdAt: new Date().toISOString() }); saveState(); closeModal(); renderCurrentView(); showToast(id ? 'تم تعديل المادة' : 'تمت إضافة المادة'); }
     else if (form.dataset.form === 'sale') { const item = getItem(form.dataset.id); const qty = parseNumber(data.get('qty')); const price = parseNumber(data.get('sellPriceIQD')); if (!item || qty < 1 || price < 1) { showToast('تحقق من السعر والكمية', 'أدخل أرقاماً صحيحة للبيع.', 'warn'); return; } addToCart(item, qty, price); closeModal(); }
-    else if (form.dataset.form === 'debt') { const person = String(data.get('person') || '').trim(); const amountIQD = parseNumber(data.get('amountIQD')); if (!person || amountIQD <= 0) { showToast('تحقق من بيانات الدين', 'اسم الشخص والمبلغ مطلوبان.', 'warn'); return; } state.debts.unshift({ id: uid('debt'), person, amountIQD, note: String(data.get('note') || '').trim(), createdAt: new Date().toISOString() }); saveState(); renderCurrentView(); showToast('تم حفظ الدين', `${person} · ${formatIQD(amountIQD)}`); }
+    else if (form.dataset.form === 'credit-sale') { const customer = String(data.get('customer') || '').trim(); const note = String(data.get('note') || '').trim(); const section = String(data.get('section') || 'devices'); if (!customer) { showToast('اسم الزبون مطلوب', 'أدخل اسم الزبون قبل حفظ البيع بالأجل.', 'warn'); return; } completeSale('credit', { customer, note, section }); }
+    else if (form.dataset.form === 'debt') { const person = String(data.get('person') || '').trim(); const amountIQD = parseNumber(data.get('amountIQD')); if (!person || amountIQD <= 0) { showToast('تحقق من بيانات الدين', 'اسم الزبون والمبلغ مطلوبان.', 'warn'); return; } state.debts.unshift({ id: uid('debt'), type: 'manual', section: String(data.get('section') || 'general'), person, amountIQD, costIQD: 0, profitIQD: 0, note: String(data.get('note') || '').trim(), createdAt: new Date().toISOString(), items: [] }); saveState(); renderCurrentView(); showToast('تم حفظ الدين اليدوي', `${person} · ${formatIQD(amountIQD)}`); }
   });
 
   document.addEventListener('input', event => {

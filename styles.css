@@ -223,6 +223,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .choice-card .choice-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; color: var(--teal); background: var(--teal-soft); }
 .choice-card strong, .choice-card small { display: block; }
 .choice-card small { color: var(--muted); font-size: 10px; margin-top: 2px; }
+.status-badge { display: inline-block; margin-inline-start: 6px; padding: 2px 7px; border-radius: 999px; font-size: 10px; color: var(--muted); background: var(--surface-2); vertical-align: middle; }
+.status-badge.success { color: #176b4d; background: #dff5e9; }
+.status-badge.warning { color: #8a5a12; background: #fff0cc; }
 .invoice-modal-wrap { width: min(760px, 100%); max-height: calc(100vh - 20px); overflow: auto; padding: 16px; border-radius: 16px; background: #dfe8e6; }
 .invoice-actions { justify-content: center; gap: 9px; padding: 14px 0 0; }
 .invoice-sheet { width: 100%; max-width: 680px; min-height: 770px; margin: auto; padding: 34px; background: white; color: #172d32; box-shadow: var(--shadow); }
