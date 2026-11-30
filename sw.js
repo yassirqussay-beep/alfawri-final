@@ -1,5 +1,5 @@
-const BASE = '/alfawri/';
-const CACHE_NAME = 'alfawri-shell-v2';
+const BASE = '/alfawri2/';
+const CACHE_NAME = 'alfawri2-shell-v3';
 const CORE_ASSETS = [
   `${BASE}`,
   `${BASE}index.html`,

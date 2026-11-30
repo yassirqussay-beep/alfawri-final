@@ -4,14 +4,14 @@
   "description": "إدارة المخزون والمبيعات والديون لمحلات الهواتف",
   "lang": "ar",
   "dir": "rtl",
-  "id": "/alfawri/",
-  "start_url": "/alfawri/",
-  "scope": "/alfawri/",
+  "id": "/alfawri2/",
+  "start_url": "/alfawri2/",
+  "scope": "/alfawri2/",
   "display": "standalone",
   "background_color": "#edf3f1",
   "theme_color": "#0f766e",
   "icons": [
-    { "src": "/alfawri/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/alfawri/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/alfawri2/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/alfawri2/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
