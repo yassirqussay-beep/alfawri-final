@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="الفوري للحسابات — إدارة المخزون والمبيعات والديون لمحلات الهواتف">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230f766e'/%3E%3Cpath d='M18 14h25a5 5 0 0 1 5 5v27a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V18a4 4 0 0 1 2-4Z' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='m31 23-7 12h7l-2 9 9-14h-7Z' fill='%23fbbf24'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <title>الفوري للحسابات</title>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-mark" aria-hidden="true"><span>ϟ</span></div>
+        <div><strong id="topStoreName">الفوري للحسابات</strong><small>دفتر التشغيل اليومي</small></div>
+      </div>
+      <div class="topbar-clock">
+        <span id="currentDate">—</span>
+        <strong id="currentTime">—</strong>
+      </div>
+      <div class="topbar-actions">
+        <label class="rate-input" title="سعر الدولار اليوم">
+          <span>دولار اليوم</span>
+          <input id="dollarRate" type="number" min="0" step="1" placeholder="1680">
+          <b>د.ع</b>
+        </label>
+        <button class="icon-btn" data-action="toggle-theme" aria-label="تبديل الوضع"><span>◐</span></button>
+      </div>
+    </header>
+
+    <aside class="sidebar" aria-label="التنقل الرئيسي">
+      <div class="sidebar-heading"><span class="eyebrow">مساحات العمل</span><button class="sidebar-collapse" data-action="toggle-sidebar">‹</button></div>
+      <nav class="main-nav">
+        <button class="nav-item active" data-view="dashboard"><span class="nav-icon">⌂</span><span>نظرة عامة</span></button>
+        <button class="nav-item" data-view="inventory" data-section="accessories"><span class="nav-icon">◈</span><span>المخزون</span><em id="navInventoryCount">0</em></button>
+        <button class="nav-item" data-view="pos"><span class="nav-icon">▣</span><span>الكاشير</span><em id="navCartCount">0</em></button>
+        <button class="nav-item" data-view="sales"><span class="nav-icon">↗</span><span>مبيعات اليوم</span><em id="navSalesCount">0</em></button>
+        <button class="nav-item" data-view="shortages"><span class="nav-icon">△</span><span>النقوصات</span><em id="navShortagesCount">0</em></button>
+        <button class="nav-item" data-view="debts"><span class="nav-icon">≋</span><span>الديون والتسديد</span><em id="navDebtsCount">0</em></button>
+        <button class="nav-item" data-view="backup"><span class="nav-icon">⇩</span><span>إكسل ونسخ احتياطي</span></button>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span><span>الإعدادات</span></button>
+        <div class="offline-chip"><i></i><span>يعمل دون اتصال</span></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section class="global-search-row">
+        <div class="search-box"><span>⌕</span><input id="globalSearch" type="search" placeholder="ابحث في المواد، الباركود أو القسم..." autocomplete="off"><kbd>Ctrl K</kbd></div>
+        <div id="globalSearchResults" class="global-results" hidden></div>
+      </section>
+
+      <div id="view-dashboard" class="view active-view"></div>
+      <div id="view-inventory" class="view"></div>
+      <div id="view-pos" class="view"></div>
+      <div id="view-sales" class="view"></div>
+      <div id="view-shortages" class="view"></div>
+      <div id="view-debts" class="view"></div>
+      <div id="view-backup" class="view"></div>
+      <div id="view-settings" class="view"></div>
+    </main>
+  </div>
+
+  <div id="onboardingModal" class="modal-layer" hidden>
+    <div class="modal-card onboarding-card">
+      <div class="onboarding-visual"><div class="big-mark">ϟ</div><span>بداية مرتبة لمحلّك</span><strong>خلّ الفوري يحسبها عنك.</strong></div>
+      <div class="onboarding-content">
+        <div class="step-indicator"><i class="active"></i><i></i><i></i></div>
+        <div id="onboardingStep"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="genericModal" class="modal-layer" hidden>
+    <div class="modal-card standard-modal"><button class="modal-close" data-action="close-modal">×</button><div id="modalContent"></div></div>
+  </div>
+
+  <div id="invoiceModal" class="modal-layer" hidden>
+    <div class="invoice-modal-wrap"><div id="invoicePreview"></div><div class="invoice-actions"><button class="btn secondary" data-action="close-invoice">تجاهل / إغلاق</button><button class="btn primary" data-action="print-invoice">طباعة الفاتورة (A4)</button></div></div>
+  </div>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="vendor/JsBarcode.all.min.js"></script>
+  <script src="vendor/html5-qrcode.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
